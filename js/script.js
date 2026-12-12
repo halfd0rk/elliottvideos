@@ -21,7 +21,7 @@ const reel = document.querySelector(".hero__reel");
 if (reel) {
   const hideReel = () => reel.closest(".hero").classList.add("no-reel");
   reel.addEventListener("error", hideReel);
-  if (reel.error || reel.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) hideReel();
+  if (reel.error || !reel.getAttribute("src")) hideReel();
 }
 
 /* ---------- Work cards: placeholder detection + play/pause (one at a time) ---------- */
@@ -34,7 +34,8 @@ videoCards.forEach((card) => {
 
   const markMissing = () => card.classList.add("is-empty");
   video.addEventListener("error", markMissing);
-  if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) markMissing();
+  // networkState can read NO_SOURCE briefly while the browser is still picking the source, so check the attribute instead
+  if (video.error || !video.getAttribute("src")) markMissing();
 
   video.addEventListener("play", () => {
     // pause any other piece that's playing
@@ -201,11 +202,14 @@ if (contactForm && window.fetch) {
 const SITE = "https://www.elliottvideos.com/";
 document.querySelectorAll(".card__share").forEach((row) => {
   const url = SITE + row.dataset.embed;
+  const tall = row.closest(".card--short") !== null;
+  const [w, h, ar] = tall ? [360, 640, "9/16"] : [640, 360, "16/9"];
+  const maxW = tall ? "max-width:360px;" : "";
   row.querySelectorAll(".js-copy").forEach((btn) => {
     const label = btn.textContent;
     btn.addEventListener("click", async () => {
       const text = btn.dataset.copy === "embed"
-        ? `<iframe src="${url}" width="640" height="360" style="aspect-ratio:16/9;width:100%;height:auto;border:0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="Elliott Videos"></iframe>`
+        ? `<iframe src="${url}" width="${w}" height="${h}" style="aspect-ratio:${ar};width:100%;${maxW}height:auto;border:0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="Elliott Videos"></iframe>`
         : url;
       try {
         await navigator.clipboard.writeText(text);
